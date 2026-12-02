@@ -26,7 +26,7 @@
 -- Rows written before the app stamped the real dataset carry the retina's old
 -- alias. Same mapping as supabase-canonicalize-dataset.sql.
 CREATE OR REPLACE FUNCTION public.ew_dataset_key(d text)
-RETURNS text LANGUAGE sql IMMUTABLE AS $$
+RETURNS text LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
   SELECT CASE WHEN d IS NULL OR d IN ('eyewire_ii', 'eyewire_ii_retina') THEN 'stroeh_mouse_retina' ELSE d END
 $$;
 
@@ -161,7 +161,7 @@ CREATE OR REPLACE FUNCTION public.ew_weekly_ranking(
     p_metric     TEXT DEFAULT 'edits',
     p_limit      INTEGER DEFAULT 20)
 RETURNS TABLE (rank INTEGER, user_id UUID, count INTEGER, reached_at TIMESTAMPTZ)
-LANGUAGE plpgsql STABLE AS $$
+LANGUAGE plpgsql STABLE SET search_path = public, pg_temp AS $$
 #variable_conflict use_column
 DECLARE
   ws DATE := COALESCE(p_week_start, (date_trunc('week', (NOW() AT TIME ZONE 'UTC') - INTERVAL '7 days'))::DATE);
@@ -207,7 +207,7 @@ CREATE OR REPLACE FUNCTION public.snapshot_weekly_winners(
     target_week_start DATE DEFAULT NULL,
     target_metric     TEXT DEFAULT 'edits')
 RETURNS TABLE (rank INTEGER, user_id UUID, edits INTEGER, metric TEXT)
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 #variable_conflict use_column
 DECLARE
   ws DATE := COALESCE(target_week_start, (date_trunc('week', (NOW() AT TIME ZONE 'UTC') - INTERVAL '7 days'))::DATE);

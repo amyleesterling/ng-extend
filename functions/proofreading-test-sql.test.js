@@ -36,9 +36,19 @@ test('pilot_test_action: one player at a time, holds, tries, the pass opens the 
     await db.exec(`UPDATE proofreading_tests SET grant_pilot = false, cave_groups = '{}' WHERE id = '${id}'`);
     assert.equal((await call(A, 'status')).test.grants, false, 'a trial run grants nothing');
     await db.exec(`UPDATE proofreading_tests SET grant_pilot = true, cave_groups = '{203}' WHERE id = '${id}'`);
-    // The public view shows only the enabled test, with no answers.
+    // The fixture owner sees the enabled test's summary.
     const view = await db.query('SELECT * FROM proofreading_tests_public');
     assert.equal(view.rows.length, 1); assert.deepEqual(Object.keys(view.rows[0]).sort(), ['claimed_by', 'expires_at', 'hold_minutes', 'id', 'status', 'title']);
+
+    for (const role of ['anon', 'authenticated']) {
+      await db.exec(`SET ROLE ${role}`);
+      await assert.rejects(() => db.query('SELECT * FROM proofreading_tests_public'), {code: '42501'});
+      await db.exec('RESET ROLE');
+      // Even with SELECT on the base table, its policy-free RLS hides every row.
+      await db.exec(`BEGIN; GRANT SELECT ON proofreading_tests TO ${role}; SET LOCAL ROLE ${role}`);
+      assert.deepEqual((await db.query('SELECT * FROM proofreading_tests_public')).rows, []);
+      await db.exec('ROLLBACK');
+    }
 
     // A claims; B is turned away; A's reload resumes the same session.
     const c1 = await call(A, 'claim');

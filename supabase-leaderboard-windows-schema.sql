@@ -163,7 +163,7 @@ END $$;
 CREATE OR REPLACE FUNCTION snapshot_weekly_winners(
     target_week_start DATE DEFAULT NULL,
     target_metric     TEXT DEFAULT 'edits')
-RETURNS TABLE (rank INTEGER, user_id UUID, edits INTEGER, metric TEXT) AS $$
+RETURNS TABLE (rank INTEGER, user_id UUID, edits INTEGER, metric TEXT) SET search_path = public, pg_temp AS $$
 #variable_conflict use_column
 DECLARE
   ws DATE;

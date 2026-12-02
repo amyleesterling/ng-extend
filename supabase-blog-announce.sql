@@ -23,12 +23,12 @@
 
 -- The post's address: its own page, built by the site (connectome.quest).
 CREATE OR REPLACE FUNCTION public.ew_blog_link(p_slug TEXT) RETURNS TEXT
-LANGUAGE sql IMMUTABLE AS $$ SELECT 'https://connectome.quest/blog/' || p_slug || '/' $$;
+LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$ SELECT 'https://connectome.quest/blog/' || p_slug || '/' $$;
 
 -- Is this notification the one announcing that post? Its own line, in the
 -- current form or the two earlier ones.
 CREATE OR REPLACE FUNCTION public.ew_blog_note_is(p_body TEXT, p_slug TEXT) RETURNS BOOLEAN
-LANGUAGE sql IMMUTABLE AS $$
+LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
   SELECT position('[Read it on the blog](' || public.ew_blog_link(p_slug) || ')' IN p_body) > 0
       OR position('[Read it on the blog](https://connectome.quest/blog/post.html?p=' || p_slug || ')' IN p_body) > 0
       OR position('[Read the post](https://connectome.quest/blog/post.html?p=' || p_slug || ')' IN p_body) > 0
@@ -36,7 +36,7 @@ $$;
 
 -- The notification's text for a post.
 CREATE OR REPLACE FUNCTION public.ew_blog_note_text(p_slug TEXT, p_summary TEXT, p_body TEXT) RETURNS TEXT
-LANGUAGE plpgsql IMMUTABLE AS $fn$
+LANGUAGE plpgsql IMMUTABLE SET search_path = public, pg_temp AS $fn$
 DECLARE
   post TEXT := COALESCE(p_body, '');
 BEGIN
@@ -93,6 +93,9 @@ BEGIN
 END
 $fn$;
 
+-- Publishing a post fires the registered trigger through the database.
+REVOKE EXECUTE ON FUNCTION public.ew_announce_blog_post() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.ew_announce_blog_post() TO service_role;
 DROP TRIGGER IF EXISTS blog_post_announce ON public.blog_posts;
 CREATE TRIGGER blog_post_announce
   AFTER INSERT OR UPDATE OF status, cover_url, title, summary, body ON public.blog_posts

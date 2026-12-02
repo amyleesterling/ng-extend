@@ -26,7 +26,7 @@ CREATE INDEX IF NOT EXISTS pyr_birthdays_day ON public.pyr_birthdays (birthday);
 ALTER TABLE public.pyr_birthdays ENABLE ROW LEVEL SECURITY;
 
 CREATE OR REPLACE FUNCTION public.ew_birthday_of(p_at TIMESTAMPTZ)
-RETURNS CHAR(5) LANGUAGE sql IMMUTABLE AS $$
+RETURNS CHAR(5) LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
   SELECT CASE WHEN to_char(p_at AT TIME ZONE 'America/New_York', 'MM-DD') = '02-29' THEN '02-28'
               ELSE to_char(p_at AT TIME ZONE 'America/New_York', 'MM-DD') END
 $$;
@@ -47,6 +47,9 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+-- Registered by the database owner and fired by user creation.
+REVOKE EXECUTE ON FUNCTION public.ew_note_birthday() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.ew_note_birthday() TO service_role;
 DROP TRIGGER IF EXISTS ew_note_birthday ON public.users;
 CREATE TRIGGER ew_note_birthday AFTER INSERT ON public.users
   FOR EACH ROW EXECUTE FUNCTION public.ew_note_birthday();

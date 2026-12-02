@@ -148,10 +148,8 @@ ALTER TABLE public.proofreading_test_attempts ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.proofreading_tests, public.proofreading_test_checks, public.proofreading_test_attempts FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.proofreading_tests, public.proofreading_test_checks, public.proofreading_test_attempts TO service_role;
 
--- What the burger menu may know with the public key: that a test exists and
--- whether it is free. No answers, no rules beyond the hold.
--- Runs as the person asking (security_invoker, 2026-11-02: Supabase's
--- advisor flagged it as a SECURITY DEFINER view). Nothing in the app reads it.
+-- Limited projection for roles with access to the base table. Browser roles
+-- have no base-table SELECT grant. The app gets test status via pilot_test_action.
 CREATE OR REPLACE VIEW public.proofreading_tests_public WITH (security_invoker = true) AS
   SELECT id, title, status, claimed_by, expires_at, hold_minutes
   FROM public.proofreading_tests WHERE enabled;
@@ -159,7 +157,7 @@ GRANT SELECT ON public.proofreading_tests_public TO anon, authenticated, service
 
 -- The test row as the player's browser may see it: no answers.
 CREATE OR REPLACE FUNCTION public.proofreading_test_public(t public.proofreading_tests) RETURNS jsonb
-LANGUAGE sql IMMUTABLE AS $$
+LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
   SELECT jsonb_build_object('id', t.id, 'title', t.title, 'dataset', t.dataset, 'state_url', t.state_url,
     'status', t.status, 'claimed_by', t.claimed_by, 'expires_at', t.expires_at, 'hold_minutes', t.hold_minutes,
     'pass_mark', t.pass_mark, 'damage_fails', t.damage_fails, 'attempts_allowed', t.attempts_allowed,

@@ -53,7 +53,7 @@ GRANT SELECT ON public.community_progress, public.community_milestones TO anon, 
 -- ── The ladders ─────────────────────────────────────────────────────────────
 -- The highest milestone at or below n, or 0 for none yet.
 CREATE OR REPLACE FUNCTION public.ew_community_milestone_at(p_track TEXT, n INTEGER)
-RETURNS INTEGER LANGUAGE sql IMMUTABLE AS $$
+RETURNS INTEGER LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
   SELECT CASE p_track
     WHEN 'cells' THEN (n / 5000) * 5000
     WHEN 'edits' THEN (n / 100000) * 100000

@@ -6,7 +6,7 @@
 --    (@[phone](...)), sized pictures (![...](...){small}) and longer
 --    descriptions (^^ ...), as it already left out pictures and captions.
 CREATE OR REPLACE FUNCTION public.ew_blog_note_text(p_slug TEXT, p_summary TEXT, p_body TEXT) RETURNS TEXT
-LANGUAGE plpgsql IMMUTABLE AS $fn$
+LANGUAGE plpgsql IMMUTABLE SET search_path = public, pg_temp AS $fn$
 DECLARE
   post TEXT := COALESCE(p_body, '');
 BEGIN

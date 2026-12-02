@@ -21,7 +21,7 @@ create table if not exists chat_presence (
 -- A (re)join is a first heartbeat, or one after 2+ minutes of silence.
 -- Routine heartbeats keep the old joined_at, so they never announce.
 create or replace function chat_presence_stamp_join() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public, pg_temp as $$
 begin
   if tg_op = 'INSERT' or old.last_seen_at < now() - interval '2 minutes' then
     new.joined_at := now();

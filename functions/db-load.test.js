@@ -85,6 +85,13 @@ test('supabase-db-load.sql keeps every number and undoes cleanly', async () => {
 
   const after = await snap();
   for (const k of Object.keys(before)) assert.deepEqual(after[k], before[k], `${k} changed`);
+  // Both player-facing invoker views need SELECT on leaderboard_cache.
+  for (const role of ['anon', 'authenticated']) {
+    await db.exec(`SET ROLE ${role}`);
+    assert.ok((await db.query('SELECT id FROM leaderboard_board LIMIT 1')).rows.length);
+    assert.ok((await db.query('SELECT id FROM user_edit_counts LIMIT 1')).rows.length);
+    await db.exec('RESET ROLE');
+  }
   const ranks = (await db.query(`SELECT id,rank_edits_week FROM user_edit_counts`)).rows;
   for (const r of ranks) assert.equal(r.rank_edits_week, ranksBefore[r.id], 'rank');
 

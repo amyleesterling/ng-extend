@@ -13,7 +13,7 @@
 -- with the release notes is deployed.
 
 CREATE OR REPLACE FUNCTION public.ew_is_release_notes(p_slug TEXT) RETURNS BOOLEAN
-LANGUAGE sql IMMUTABLE AS $$ SELECT COALESCE(p_slug, '') LIKE 'whats-new-in-pyr-%' $$;
+LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$ SELECT COALESCE(p_slug, '') LIKE 'whats-new-in-pyr-%' $$;
 
 -- The announcement trigger, as in supabase-blog-announce.sql, with the one
 -- new line marked below.
@@ -51,3 +51,7 @@ BEGIN
   RETURN NEW;
 END
 $fn$;
+
+-- Preserve trigger-only browser access when installing this replacement.
+REVOKE EXECUTE ON FUNCTION public.ew_announce_blog_post() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.ew_announce_blog_post() TO service_role;

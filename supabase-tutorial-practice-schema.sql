@@ -100,7 +100,7 @@ END $$;
 -- Returns no row when every example of that kind is busy.
 DROP FUNCTION IF EXISTS claim_practice_example(UUID, INTEGER);
 CREATE OR REPLACE FUNCTION claim_practice_example(p_user UUID, p_kind TEXT DEFAULT 'merge_then_cut', p_minutes INTEGER DEFAULT 45)
-RETURNS SETOF tutorial_practice_examples AS $$
+RETURNS SETOF tutorial_practice_examples SET search_path = public, pg_temp AS $$
 DECLARE
   v_row tutorial_practice_examples%ROWTYPE;
 BEGIN
@@ -153,7 +153,7 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 CREATE OR REPLACE FUNCTION release_practice_example(
   p_id UUID, p_user UUID, p_clean BOOLEAN,
   p_root_a TEXT DEFAULT NULL, p_root_b TEXT DEFAULT NULL, p_error TEXT DEFAULT NULL)
-RETURNS BOOLEAN AS $$
+RETURNS BOOLEAN SET search_path = public, pg_temp AS $$
 DECLARE
   v_status TEXT;
 BEGIN
