@@ -1,10 +1,37 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {authorizeData,isPersonalProfileEdit,PUBLIC_USER_COLUMNS}=require('./community-data');
+const {authorizeData,isPersonalProfileEdit,dataPreferences,PUBLIC_USER_COLUMNS}=require('./community-data');
 const a='11111111-1111-4111-8111-111111111111', b='22222222-2222-4222-8222-222222222222';
 const user={who:{email:'player@example.invalid',caveId:123},me:{id:a,display_name:'Player'},groups:[4],isAdmin:false,now:'2026-09-27T00:00:00.000Z'};
 const anon={groups:[],isAdmin:false,now:user.now};
 function plan(table,method='GET',query='',body,ctx=user){return authorizeData({table,method,query,body},ctx);}
+test('ordinary deletes require one complete key for both players and admins', () => {
+ const admin = {...user, isAdmin:true};
+ for (const actor of [user, admin]) {
+   for (const query of ['id=gt.0', 'id=eq.1&id=eq.2', 'id=in.(1,2)']) {
+     assert.throws(() => plan('chat_messages','DELETE',query,undefined,actor), /single row/);
+   }
+   assert.throws(() => plan('working_links','DELETE','',undefined,actor), /single row/);
+   assert.equal(plan('working_links','DELETE','id=eq.1',undefined,actor).query.get('and'), '(user_id.eq.'+a+')');
+ }
+ assert.throws(() => plan('user_group_members','DELETE','group_id=eq.2',undefined,admin), /single row/);
+ assert.equal(plan('user_group_members','DELETE','group_id=eq.2&user_id=eq.'+b,undefined,admin).method, 'DELETE');
+ for (const [table, key] of [['notification_reads','notification_id=eq.5'], ['user_views','dataset=eq.quest.7']]) {
+   assert.throws(() => plan(table,'DELETE','user_id=eq.'+a), /single row/);
+   const target = plan(table,'DELETE',key);
+   assert.equal(target.query.get('user_id'), 'eq.'+a);
+   assert.equal(target.query.get('and'), '(user_id.eq.'+a+')');
+ }
+});
+
+test('the gateway owns the transactional delete cap and preserves read and upsert preferences', () => {
+ const deletion = plan('chat_messages','DELETE','id=eq.5');
+ assert.equal(dataPreferences(deletion,'handling=lenient,max-affected=100,count=exact'),
+   'return=representation,handling=strict,max-affected=1,count=exact');
+ assert.equal(dataPreferences(plan('users','GET'), 'count=exact'), 'return=representation,count=exact');
+ const upsert = plan('user_settings','POST','on_conflict=user_id',{settings:{}});
+ assert.equal(dataPreferences(upsert), 'return=representation,resolution=merge-duplicates');
+});
 test('anonymous cannot enumerate private email or internal triage',()=>{
  assert.throws(()=>plan('users','GET','select=middleauth_email',undefined,anon),/Sign in/);
  assert.throws(()=>plan('feedback_triage','GET','',undefined,anon),/Admins only/);

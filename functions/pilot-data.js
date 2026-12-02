@@ -1,5 +1,6 @@
 'use strict';
 const {requirePilot, fail} = require('./pilot-access');
+const {singleDelete} = require('./single-delete');
 const fields = {
   pilot_members: 'email,enabled',
   proofreading_tasks: 'segment_id,dataset,nucleus_coords,soma_coords,notes,source_sheet_url,claim_point_x,claim_point_y,claim_point_z,supervoxel_id',
@@ -74,7 +75,7 @@ function authorizePilotData(input,ctx) {
     const email=query.get('email');
     if(method!=='POST' && (!email || !/^eq\.[^\s(),]+@[^\s(),]+$/.test(email))) fail(400,'Choose a single sign-in email.');
   }
-  if(method==='DELETE') return {table,method,query};
+  if(method==='DELETE') return singleDelete(table, query, ctx.me);
   const rows=Array.isArray(input.body)?input.body:[input.body];
   if(shared && method==='PATCH') {
     if(table==='segment_tags') query.set('and','('+notImported+')');

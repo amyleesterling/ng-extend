@@ -500,7 +500,7 @@ let waitTimer: ReturnType<typeof setInterval> | null = null;
 export async function joinWaitlist(kind: PracticeKind, onReady: (ex: PracticeExample) => void, onPosition: (n: number) => void) {
   const uid = userId();
   if (!uid) return;
-  leaveWaitlist();
+  await leaveWaitlist();
   const { error } = await supabase.from('tutorial_practice_waitlist')
     .upsert({ user_id: uid, kind, created_at: new Date().toISOString() }, { onConflict: 'user_id,kind' });
   if (error) { console.warn('[practice] waitlist join failed:', error.message); return; }
@@ -581,7 +581,7 @@ let tutorialWaitTimer: ReturnType<typeof setInterval> | null = null;
 export async function waitForTutorial(kind: PracticeKind, onReady: () => void, onPosition: (n: number, needed: number) => void) {
   const uid = userId();
   if (!uid) return;
-  stopWaitingForTutorial();
+  await stopWaitingForTutorial();
   const { error } = await supabase.from('tutorial_practice_waitlist')
     .upsert({ user_id: uid, kind, created_at: new Date().toISOString() }, { onConflict: 'user_id,kind' });
   if (error) console.warn('[practice] waitlist join failed:', error.message);
@@ -608,15 +608,18 @@ export async function waitForTutorial(kind: PracticeKind, onReady: () => void, o
 
 export function stopWaitingForTutorial() {
   if (tutorialWaitTimer) { clearInterval(tutorialWaitTimer); tutorialWaitTimer = null; }
-  leaveWaitlist();
+  return leaveWaitlist();
 }
 
-export function leaveWaitlist() {
+export async function leaveWaitlist() {
   if (waitTimer) { clearInterval(waitTimer); waitTimer = null; }
   const uid = userId();
   if (!uid) return;
-  supabase.from('tutorial_practice_waitlist').delete().eq('user_id', uid)
-    .then(({ error }) => { if (error) console.warn('[practice] waitlist leave failed:', error.message); });
+  // Clear either queue, including a row left by an earlier session.
+  await Promise.all((['merge_then_cut', 'cut'] as const).map(async kind => {
+    const { error } = await supabase.from('tutorial_practice_waitlist').delete().eq('user_id', uid).eq('kind', kind);
+    if (error) console.warn('[practice] waitlist leave failed:', error.message);
+  }));
 }
 
 // ─── Session state ──────────────────────────────────────────────────────────

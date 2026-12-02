@@ -1,4 +1,5 @@
 'use strict';
+const {singleDelete} = require('./single-delete');
 
 // Pure policy builder: tested without credentials, a database, or production writes.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -215,7 +216,7 @@ function authorizeData(input, ctx) {
     (table === 'site_texts' && query.get('on_conflict') === 'key') ||
     (table === 'user_group_members' && ctx.isAdmin && query.get('on_conflict') === 'group_id,user_id');
   if (query.has('on_conflict') && !validConflict) fail(400, 'Unsupported conflict target');
-  if (method === 'DELETE') return {table,method,query};
+  if (method === 'DELETE') return singleDelete(table, query, me);
   const values = Array.isArray(input.body) ? input.body : [input.body];
   if (!values.length || values.length > 100) fail(400, 'Invalid row count');
   const fields = new Set(writable[table].split(','));
@@ -376,4 +377,13 @@ function isPersonalProfileEdit(input) {
   return rows.length === 1 && rows[0] && typeof rows[0] === 'object'
     && Object.keys(rows[0]).length > 0 && Object.keys(rows[0]).every(k => PERSONAL_PROFILE_FIELDS.has(k));
 }
-module.exports={authorizeData,isPersonalProfileEdit,PUBLIC_USER_COLUMNS,RESEARCHERS};
+function dataPreferences(plan, requested) {
+  const preferences = ['return=representation'];
+  // The gateway owns this limit. PostgREST rolls back an over-limit DELETE.
+  if (plan.method === 'DELETE') preferences.push('handling=strict', 'max-affected=1');
+  if (String(requested).includes('count=exact')) preferences.push('count=exact');
+  // Both policy builders validate the conflict target before producing the plan.
+  if (plan.method === 'POST' && plan.query.has('on_conflict')) preferences.push('resolution=merge-duplicates');
+  return preferences.join(',');
+}
+module.exports={authorizeData,isPersonalProfileEdit,dataPreferences,PUBLIC_USER_COLUMNS,RESEARCHERS};

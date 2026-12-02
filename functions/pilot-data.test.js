@@ -42,6 +42,16 @@ test('member queries cannot read the invite list or change other users waitlist 
  assert.throws(()=>plan('tutorial_practice_waitlist','POST',{kind:'cut'},'on_conflict=kind'),/conflict/);
 });
 
+test('waitlist and award removals require a complete unique key', () => {
+ const admin = {...ctx, isAdmin:true};
+ assert.throws(() => plan('special_badge_awards','DELETE',null,'badge_id=eq.5',admin), /single row/);
+ assert.throws(() => plan('special_badge_awards','DELETE',null,'user_id=eq.'+ctx.me.id,admin), /single row/);
+ assert.equal(plan('special_badge_awards','DELETE',null,'badge_id=eq.5&user_id=eq.'+ctx.me.id,admin).method, 'DELETE');
+ assert.throws(() => plan('tutorial_practice_waitlist','DELETE',null,'user_id=eq.'+ctx.me.id), /single row/);
+ const leave = plan('tutorial_practice_waitlist','DELETE',null,'kind=eq.cut');
+ assert.equal(leave.query.get('user_id'), 'eq.'+ctx.me.id);
+ assert.equal(leave.query.get('and'), '(user_id.eq.'+ctx.me.id+')');
+});
 test('a tester cannot choose many rows, or remove what another player made',()=>{
  for(const table of ['help_requests','issue_tags','segment_tags']) {
   for(const q of ['id=not.is.null','id=gt.0','id=in.(1,2)','id=eq.1&id=eq.2','id=neq.1','id=eq.1,2'])

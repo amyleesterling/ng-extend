@@ -6164,13 +6164,17 @@ export const useProofreadingBackendStore = defineStore('proofreadingBackend', ()
   /** Unread again (Ames 2026-11-12, To do board "mark unread"): drops the
    *  read row, never one that hides a note the player deleted. */
   async function markNotificationsUnread(ids: number[]) {
-    if (!userId.value || !ids.length) return;
-    rememberMarks(ids, false);
-    for (const id of ids) notificationReads.value.delete(id);
-    try { readsChannel?.postMessage({ user: userId.value, ids, unread: true }); } catch { /* closed */ }
-    const { error } = await supabase.from('notification_reads').delete()
-      .eq('user_id', userId.value).eq('dismissed', false).in('notification_id', ids);
-    if (error) console.warn('[notifications] mark unread failed:', error.message);
+    const me = userId.value;
+    if (!me) return;
+    for (const id of new Set(ids)) {
+      const { error } = await supabase.from('notification_reads').delete()
+        .eq('user_id', me).eq('dismissed', false).eq('notification_id', id);
+      if (error) { console.warn('[notifications] mark unread failed:', error.message); continue; }
+      if (userId.value !== me) return;
+      rememberMarks([id], false);
+      notificationReads.value.delete(id);
+      try { readsChannel?.postMessage({ user: me, ids: [id], unread: true }); } catch { /* closed */ }
+    }
   }
 
   async function markNotificationRead(notifId: number) {

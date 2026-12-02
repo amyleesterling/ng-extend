@@ -15,7 +15,7 @@ const ewServiceKey = defineSecret("EW_SUPABASE_SERVICE_KEY");
 // middleauth superadmin). Set with: firebase functions:secrets:set EW_CAVE_TOKEN
 const ewCaveToken = defineSecret("EW_CAVE_TOKEN");
 const {pilotContext, requirePilot} = require("./pilot-access");
-const {authorizePilotData, conflicts:pilotConflicts} = require("./pilot-data");
+const {authorizePilotData} = require("./pilot-data");
 const {recordActivity, recordVisit, serverCounts, stripCounters, stripDayCounters} = require("./activity");
 const {achievementRow, specialAwardRow} = require("./achievements");
 const {GUIDE_UI_REFERENCE_MAX, GUIDE_REQUEST_MAX_BYTES} = require("./guide-limits");
@@ -1660,7 +1660,7 @@ exports.guideFeedback = onRequest(
 // browser never sees. Automation (GitHub Actions) keeps using its own
 // service key and does not come through here.
 // ════════════════════════════════════════════════════════════════════════
-const { authorizeData, isPersonalProfileEdit } = require("./community-data");
+const { authorizeData, isPersonalProfileEdit, dataPreferences } = require("./community-data");
 const { syncProductionGroup } = require("./production-group");
 const EW_SB = "https://javthknksdcrlhiaaptj.supabase.co/rest/v1/";
 // connectome.quest: the blog's own editor (Ames 2026-10-28). Who may write is
@@ -2870,13 +2870,7 @@ exports.ewCommunityData = onRequest(
       }
       const headers = {apikey:key, ...(key.startsWith("sb_")?{}:{Authorization:"Bearer "+key}), "Content-Type":"application/json"};
       headers.Accept = input.accept === "application/vnd.pgrst.object+json" ? input.accept : "application/json";
-      const preferences = ["return=representation"];
-      if (String(input.prefer).includes("count=exact")) preferences.push("count=exact");
-      // An upsert replaces the row with that key. Without this a second save of a site text (Admin
-      // edits of instructions, Tutorial edits) is a plain insert and fails on the existing key
-      // (Ames 2026-10-26, saving the Hunt's instructions again: "Not saved").
-      if (["notification_reads","user_group_members","chat_presence","user_settings","user_views","site_texts",...Object.keys(pilotConflicts)].includes(plan.table) && plan.method === "POST" && plan.query.has("on_conflict")) preferences.push("resolution=merge-duplicates");
-      headers.Prefer = preferences.join(",");
+      headers.Prefer = dataPreferences(plan, input.prefer);
       if (typeof input.range === "string" && /^\d+-\d+$/.test(input.range)) {
         const [from,to] = input.range.split("-").map(Number);
         if (to < from || to-from > 499 || to > 100000) throw ewErr(400,"Invalid range");
