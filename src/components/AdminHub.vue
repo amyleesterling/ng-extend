@@ -2071,6 +2071,22 @@ function fmtLink(c: Composer = notifComposer) {
 }
 const notifTargetType = ref<'all' | 'group' | 'user'>('all');
 const notifTargetId = ref('');
+// Production access (Ames 2026-12-08: "send a notification to all users who
+// have production access, like in Retina ... new users don't need this"):
+// the Production editors group, which the server keeps in step with CAVE as
+// players sign in (functions/production-group.js). Picking it in the audience
+// list is the same as Group, Production editors.
+const PROD_GROUP = 'Production editors';
+const prodGroupId = computed(() => { const g = backend.groups.find(x => x.name === PROD_GROUP); return g ? String(g.id) : ''; });
+const prodGroupCount = computed(() => (backend.groups.find(x => x.name === PROD_GROUP) as any)?.member_count ?? null);
+const notifAudience = computed<string>({
+  get: () => (notifTargetType.value === 'group' && notifTargetId.value && notifTargetId.value === prodGroupId.value ? 'production' : notifTargetType.value),
+  set: v => {
+    if (v === 'production') { notifTargetType.value = 'group'; notifTargetId.value = prodGroupId.value; return; }
+    if (v === 'group' && notifTargetId.value === prodGroupId.value) notifTargetId.value = '';
+    notifTargetType.value = v as 'all' | 'group' | 'user';
+  },
+});
 
 // ── Specific User: find a player by name or username, not by id (Ames) ────
 // notifTargetId still holds the user id; this is only how it gets chosen.
@@ -2553,7 +2569,7 @@ async function sendNotification() {
     // Build the confirmation BEFORE clearing the form, so it can quote the
     // scheduled time back and the admin knows exactly what was queued.
     const audience = notifTargetType.value === 'all' ? 'all users'
-      : notifTargetType.value === 'group' ? 'the selected group'
+      : notifTargetType.value === 'group' ? (notifTargetId.value === prodGroupId.value ? 'everyone with production access' : `the ${backend.groups.find(g => String(g.id) === notifTargetId.value)?.name ?? 'selected'} group`)
       : recipients.length > 1 ? `${recipients.length} players` : 'that user';
     notifConfirm.value = isScheduledForLater.value
       ? `Scheduled for ${formatEt(etNaiveToUtcIso(notifSendAt.value))} to ${audience}.`
@@ -3319,12 +3335,13 @@ function practiceWhen(iso: string | null) {
           <div class="nge-admin-fmtpreview-body" v-html="notifPreview"></div>
         </div>
         <div class="nge-admin-row">
-          <select v-model="notifTargetType" class="nge-admin-select">
+          <select v-model="notifAudience" class="nge-admin-select">
             <option value="all">All Users</option>
+            <option v-if="prodGroupId" value="production" title="Players who can edit a real dataset, such as Retina. Kept up to date as they sign in; new players without it do not get it.">Production access{{ prodGroupCount != null ? ` (${prodGroupCount} players)` : '' }}</option>
             <option value="group">Group</option>
             <option value="user">Specific User</option>
           </select>
-          <select v-if="notifTargetType === 'group'" v-model="notifTargetId" class="nge-admin-select">
+          <select v-if="notifAudience === 'group'" v-model="notifTargetId" class="nge-admin-select">
             <option value="" disabled>Select group...</option>
             <option v-for="g in backend.groups" :key="g.id" :value="String(g.id)">{{ g.name }}</option>
           </select>
