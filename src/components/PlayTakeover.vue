@@ -73,7 +73,7 @@ const FLAKES = Array.from({ length: 140 }, (_, i) => {
   const r = (n: number) => { const x = Math.sin((i + 1) * 9301 + n * 49297) * 233280; return x - Math.floor(x); };
   const size = 3 + Math.round(r(1) * r(1) * 8);
   return { style: { left: `${(r(2) * 100).toFixed(2)}%`, width: `${size}px`, height: `${size}px`,
-    opacity: (0.45 + r(3) * 0.5).toFixed(2), filter: size > 6 ? 'blur(0.6px)' : 'none',
+    opacity: (0.45 + r(3) * 0.5).toFixed(2), '--y': `${(r(8) * 100).toFixed(1)}%`, filter: size > 6 ? 'blur(0.6px)' : 'none',
     animationDuration: `${(7 + r(4) * 9).toFixed(1)}s, ${(3 + r(5) * 3).toFixed(1)}s`,
     animationDelay: `-${(r(6) * 16).toFixed(1)}s, -${(r(7) * 6).toFixed(1)}s` } };
 });
@@ -266,6 +266,7 @@ watch(current, c => {
   animation-name: nge-tk-fall, nge-tk-sway; animation-timing-function: linear, ease-in-out; animation-iteration-count: infinite, infinite; animation-direction: normal, alternate; }
 @keyframes nge-tk-fall { to { top: calc(100% + 10px); } }
 @keyframes nge-tk-sway { from { margin-left: -18px; } to { margin-left: 18px; } }
-@media (prefers-reduced-motion: reduce) { .nge-tk-snow { display: none; } }
+/* Less motion on the computer: the snow stays, still (Ames 2026-12-18: "how DARE YOU deploy the notification without snow"). */
+@media (prefers-reduced-motion: reduce) { .nge-tk-flake { animation: none; top: var(--y); } }
 @media (prefers-reduced-motion: reduce) { .nge-tk-race::after, .nge-tk-race-live, .nge-tk-cape { animation: none; } }
 </style>
