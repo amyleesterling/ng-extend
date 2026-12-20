@@ -220,6 +220,8 @@ const shownGroups = computed(() => bkOnly.value ? GROUPS.filter(g => isBkKey(g.k
 /** Rogue Nuclei done, by anyone: the server's list of answered fragments. */
 const rogueDone = computed(() => ROGUE_ROWS.filter(r => saves[r.id] || taken.has(r.id)).length);
 const rogueLeft = computed(() => Math.max(0, ROGUE_ROWS.length - rogueDone.value));
+/** Any a new player could take now, or this player holds. */
+const rogueFree = computed(() => ROGUE_ROWS.some(r => !saves[r.id] && !taken.has(r.id) && (!held.has(r.id) || isMine(r.id))));
 /** Glia Quest done, by anyone. */
 const gliaDone = computed(() => GLIA_CENSUS_ROWS.filter(r => saves[r.id] || taken.has(r.id)).length);
 const gliaLeft = computed(() => Math.max(0, GLIA_CENSUS_ROWS.length - gliaDone.value));
@@ -1071,8 +1073,8 @@ function heldBk(): { g: GroupKey; row: OrphanSeg } | null {
   return null;
 }
 const isBk = (f: { g: GroupKey; row: OrphanSeg }) => isBkKey(f.g) || !!f.row.bk;
-/** In the group in front: B/K on the B/K tab, Rogue Nuclei on its tab, anything on Lost Fragments. */
-const inFocus = (f: { g: GroupKey; row: OrphanSeg }) => bkOnly.value ? isBk(f) : rogueOnly.value ? f.g === 'rogue' : gliaOnly.value ? f.g === 'gliadec' : true;
+/** In the group in front: B/K on the B/K tab, Rogue Nuclei on its tab, anything but the two lists on Lost Fragments. */
+const inFocus = (f: { g: GroupKey; row: OrphanSeg }) => bkOnly.value ? isBk(f) : rogueOnly.value ? f.g === 'rogue' : gliaOnly.value ? f.g === 'gliadec' : f.g !== 'rogue' && f.g !== 'gliadec';
 function heldInFocus(): { g: GroupKey; row: OrphanSeg } | null {
   for (const h of heldFragments.list) {
     const f = findRow(h.id);
@@ -1220,8 +1222,14 @@ async function playResume() {
     listLoad = listLoad || loadAnswers();
     await Promise.race([listLoad, new Promise(res => setTimeout(res, 6000))]);
   }
+  // Picked in the Play menu: that quest, also when the fragment open before is
+  // from another one (it came back and Glia Quest never started, Ames 2026-12-20).
+  const asked = fragmentFocus.asked;
+  fragmentFocus.asked = null;
+  if (asked !== null) { setFragmentFocus(asked); await nextTick(); }
   const a = active.value;
-  if (a && !saves[a.id]) {
+  const here = a && asked !== null ? findRow(a.id) : null;
+  if (a && !saves[a.id] && (!here || inFocus(here))) {
     void claimHere(a);
     // Back on it after a reload: it autosaves again and My Cells says Active (report 705).
     if (activeFragment.id !== a.id && fragmentInView(a.id)) { activeFragment.id = a.id; firstViewSave(a.id, false); }
@@ -1232,7 +1240,7 @@ async function playResume() {
   // On B/K, a B/K one: an Easy/Medium/Hard claim does not pull the player out of B/K (Nseraf, report 737).
   let mine = myClaim.value ? findRow(myClaim.value) : null;
   if (bkOnly.value && mine && !isBk(mine)) mine = heldBk();
-  else if (listOnly.value && mine && !inFocus(mine)) mine = heldInFocus();
+  else if (!bkOnly.value && mine && !inFocus(mine)) mine = heldInFocus();
   if (mine && !saves[mine.row.id]) {
     group.value = bkOnly.value && isBk(mine) ? bkGroupOf(mine) : mine.g;
     void open(mine.row);
@@ -1304,25 +1312,28 @@ function pickGroup(g: GroupKey) {
   if (active.value && !playing.value && !GROUPS.find(x => x.key === g)!.rows.some(r => r.id === active.value!.id)) active.value = null;
 }
 onMounted(() => { const g = group.value; if (isPool(g)) void loadPage(g); });
-watch(bkOnly, on => {
-  if (on && !isBkKey(group.value)) pickGroup(firstOpenBk());
-  else if (!on && isBkKey(group.value)) pickGroup('easy');
+// The group follows what is in front. One watcher for all of them: with one
+// each, going from Rogue Nuclei to Glia Quest passed through Easy, and the tab
+// fell back to Lost Fragments (Ames 2026-12-20: "what's going on?").
+watch(() => fragmentFocus.group, f => {
+  const g = group.value;
+  if (f === 'bk') { if (!isBkKey(g)) pickGroup(firstOpenBk()); }
+  else if (f) { if (g !== f) pickGroup(f); }
+  else if (isBkKey(g) || g === 'rogue' || g === 'gliadec') pickGroup('easy');
 }, { immediate: true });
 // The first B/K set has nothing left to play: the tab opens on the second.
 watch(() => [pool.counts.bk, pool.counts.bk2, pool.counts.bk3], () => {
   if (bkOnly.value && isBkKey(group.value) && !active.value && bkOpenIn(group.value as PoolKey) === 0 && firstOpenBk() !== group.value) pickGroup(firstOpenBk());
 });
-// A fragment from another group opened here (My Cells, a reload): Lost Fragments is in front again.
-watch(group, g => { if ((bkOnly.value && !isBkKey(g)) || (rogueOnly.value && g !== 'rogue') || (gliaOnly.value && g !== 'gliadec')) setFragmentFocus(''); });
-watch(rogueOnly, on => {
-  if (on && group.value !== 'rogue') pickGroup('rogue');
-  else if (!on && group.value === 'rogue') pickGroup('easy');
-}, { immediate: true });
+// A fragment from another group opened here (My Cells, a reload): its own
+// quest is in front, or Lost Fragments when it has none.
+watch(group, g => {
+  const want = g === 'rogue' || g === 'gliadec' ? g : bkOnly.value && isBkKey(g) ? 'bk' : '';
+  if (fragmentFocus.group !== want) setFragmentFocus(want);
+});
+// Back on the slim bar after a look at another tab: the quest of the cell on it is in front.
+watch(() => props.slim, on => { const a = active.value; if (on && a) group.value = a.gliaCensus ? 'gliadec' : a.rogue ? 'rogue' : group.value; });
 watch(rogueLeft, n => { fragmentFocus.rogueOpen = n; }, { immediate: true });
-watch(gliaOnly, on => {
-  if (on && group.value !== 'gliadec') pickGroup('gliadec');
-  else if (!on && group.value === 'gliadec') pickGroup('easy');
-}, { immediate: true });
 watch(gliaLeft, n => { fragmentFocus.gliaOpen = n; }, { immediate: true });
 
 /** Complete opens the checklist and reads the crosshairs straight away, so
@@ -1848,7 +1859,7 @@ const fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 0 
       <div v-if="bkOnly && pool.counts[bkKey]" class="nge-orph-countdown">Together we have finished <b>{{ fmt(Math.min(pool.counts[bkKey].done, pool.counts[bkKey].total)) }}</b> of {{ fmt(pool.counts[bkKey].total) }}. <b class="nge-orph-countdown-num">{{ fmt(Math.max(0, pool.counts[bkKey].total - pool.counts[bkKey].done)) }}</b> to go!
         <span v-if="BK_AWARD[bkKey]" class="nge-orph-award" :title="`When the set is finished, everyone who completed a fragment in it gets the ${BK_AWARD[bkKey]} Achievement.`">Finish the set: {{ BK_AWARD[bkKey] }} Achievement for all who helped.</span></div>
       <!-- Rogue Nuclei counts its own list (Ames 2026-12-18). -->
-      <div v-else-if="rogueOnly" class="nge-orph-countdown">Together we have finished <b>{{ fmt(rogueDone) }}</b> of {{ fmt(ROGUE_ROWS.length) }}. <b class="nge-orph-countdown-num">{{ fmt(rogueLeft) }}</b> to go!</div>
+      <div v-else-if="rogueOnly" class="nge-orph-countdown">Together we have finished <b>{{ fmt(rogueDone) }}</b> of {{ fmt(ROGUE_ROWS.length) }}. <b class="nge-orph-countdown-num">{{ fmt(rogueLeft) }}</b> to go{{ rogueLeft && !rogueFree ? ', all with other players right now.' : '!' }}</div>
       <!-- Glia Quest counts its own list (Ames 2026-12-18). -->
       <div v-else-if="gliaOnly" class="nge-orph-countdown">Together we have sorted <b>{{ fmt(gliaDone) }}</b> of {{ fmt(GLIA_CENSUS_ROWS.length) }}. <b class="nge-orph-countdown-num">{{ fmt(gliaLeft) }}</b> to go!</div>
       <div v-else-if="!bkOnly && fragmentsDone != null" class="nge-orph-countdown">Together we have completed <b>{{ fmt(fragmentsDone) }}</b><template v-if="poolTotal && fragmentsDone > poolDone">, counting {{ fmt(fragmentsDone - poolDone) }} from the first sample list</template>. <b class="nge-orph-countdown-num">{{ fmt(nextMilestone(fragmentsDone) - fragmentsDone) }}</b> to go until we celebrate {{ fmt(nextMilestone(fragmentsDone)) }}!</div>
@@ -1886,7 +1897,7 @@ const fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 0 
     <div v-if="slim && active" class="nge-orph-slimrow" :class="{ 'nge-orph-slimrow--census': active.gliaCensus }" :data-id="shownRoot || active.id">
       <img :src="neuronIcon" class="nge-orph-slimicon" alt="" aria-hidden="true" />
       <div class="nge-orph-slimid">
-        <div class="nge-orph-slimtop"><span class="nge-orph-slimlabel">{{ focusTitle }}</span></div>
+        <div class="nge-orph-slimtop"><span class="nge-orph-slimlabel">{{ active.gliaCensus ? GLIA_CENSUS_TAB_TITLE : active.rogue ? ROGUE_TITLE : focusTitle }}</span></div>
         <!-- No Easy, Medium or Hard on the bar (Ames 2026-12-01): they are for picking a group. -->
         <div v-if="group === 'stashed'" class="nge-orph-slimmeta" :style="{ color: cur.color }">{{ cur.label }}</div>
         <div v-if="active.gliaCensus" class="nge-orph-slimmeta nge-orph-slimstage" title="Proofreading is Stage 2">Stage 1. Do not proofread yet</div>

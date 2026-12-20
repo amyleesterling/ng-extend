@@ -411,6 +411,33 @@ const raw = [];
     const cm = await page.locator('.nge-cm').first().innerText().catch(() => '');
     check('the celebration names all 97 and the Achievement, with no countdown', /finished all 97 Rogue Nuclei/.test(cm) && /gets the\s+Rogue Nuclei\s+Achievement/.test(cm) && !/to go/.test(cm), cm);
     await shot('10-celebration');
+    // From Rogue Nuclei to Glia Quest (Ames 2026-12-20: a Glia Quest cell under
+    // the title Lost Fragments, "what's going on?"): the bar and the Play
+    // button name what is being played.
+    await page.evaluate(() => { document.querySelectorAll('.nge-cm').forEach(e => e.remove()); window.__ngeGliaCensusServer = true; });
+    const named = () => page.evaluate(() => ({ bar: (document.querySelector('.nge-orph-slimlabel') || {}).textContent || null, glia: !!document.querySelector('.nge-orph-slimrow--census'), tab: (document.querySelector('.nge-cl-orphans-tab.active') || {}).textContent || null, focus: sessionStorage.getItem('nge_fragment_focus') }));
+    await page.evaluate(() => document.dispatchEvent(new CustomEvent('nge:open-cell-library', { detail: { tab: 'mine' } })));
+    await page.waitForTimeout(800);
+    await page.locator('.nge-cl-play-here').first().evaluate(el => el.click());
+    await page.waitForSelector('.nge-play-opt--gliadec', { timeout: 10000 });
+    await page.waitForTimeout(1500);
+    await page.locator('.nge-play-opt--gliadec').evaluate(el => el.click());
+    await page.locator('.nge-go:not(.nge-go--alt)').evaluate(el => el.click());
+    await page.waitForTimeout(9000);
+    let nm = await named();
+    check('Play, Glia Quest after Rogue Nuclei: the bar is a Glia Quest cell titled Glia Quest', nm.glia && nm.bar === 'Glia Quest' && nm.focus === 'gliadec', nm);
+    await shot('11-glia-after-rogue');
+    // Another tab looked at while playing: the bar still names the cell on it.
+    await page.locator('.nge-cl-slim-expand').first().evaluate(el => el.click());
+    await page.waitForTimeout(800);
+    await page.locator('.nge-cl-orphans-tab', { hasText: 'Lost Fragments' }).first().evaluate(el => el.click());
+    await page.waitForTimeout(800);
+    const full = await page.evaluate(() => [...document.querySelectorAll('.nge-cl-panel button')].map(b => (b.title || '') + '|' + b.className + '|' + b.textContent.trim().slice(0, 20)).filter(x => /slim|collapse|small/i.test(x)));
+    await page.locator('.nge-cl-panel [title^="Slim view"]').first().evaluate(el => el.click()).catch(() => console.log('slim buttons: ' + JSON.stringify(full)));
+    await page.waitForTimeout(1200);
+    nm = await named();
+    check('Lost Fragments tab looked at while on a glia: the bar still says Glia Quest', nm.glia && nm.bar === 'Glia Quest' && nm.focus === 'gliadec', nm);
+    await shot('12-glia-after-tab');
   } catch (e) {
     check('no exception in the run', false, String(e && e.stack || e).slice(0, 600));
     await shot('zz-error').catch(() => {});

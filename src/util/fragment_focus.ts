@@ -16,6 +16,9 @@ function load(): FragmentFocus {
 }
 export const fragmentFocus = reactive({
   group: load() as FragmentFocus,
+  /** The quest just picked in the Play menu, until Play starts it: a fragment
+   *  still open from another one does not hold the player there (Ames 2026-12-20). */
+  asked: null as FragmentFocus | null,
   /** B/K Dendrites still to do, once the tab has read the counts. */
   bkOpen: null as number | null,
   /** Rogue Nuclei still to do, once the tab has read the answers. */

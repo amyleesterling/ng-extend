@@ -259,7 +259,7 @@ export function onQuestDataset(): boolean { return isQuestDataset(datasetHere())
 export type PlayMode = PlayKind | 'quests2' | 'bk' | 'rogue' | 'gliadec';
 export function startMode(m: PlayMode, on?: DatasetEntry): Promise<boolean> {
   if (m === 'quests' || m === 'quests2') pickQuest(m === 'quests2' || QUEST_1_RETIRED ? QUEST_V2 : 'retina_cilia');
-  if (m === 'bk' || m === 'rogue' || m === 'gliadec' || m === 'fragments') setFragmentFocus(m === 'fragments' ? '' : m);
+  if (m === 'bk' || m === 'rogue' || m === 'gliadec' || m === 'fragments') { const g = m === 'fragments' ? '' : m; setFragmentFocus(g); fragmentFocus.asked = g; }
   return startPlay(m === 'quests2' ? 'quests' : m === 'bk' || m === 'rogue' || m === 'gliadec' ? 'fragments' : m, on);
 }
 
