@@ -169,6 +169,10 @@ export function loadHunts(): Promise<void> {
       startTicker();
     } catch (e: any) {
       huntState.error = e?.message || String(e);
+      // One failed read used to end the timed reads for good (only a success
+      // set the next one): the panel then never turned over, and the awards
+      // stayed "being given". Set the next one from the hunts already known.
+      if (huntState.loaded) scheduleRefresh();
     } finally {
       huntState.loading = false;
       loadPromise = null;
