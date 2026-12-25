@@ -39,7 +39,10 @@ export function specialDay(now = new Date()): string | null {
 export function celebrateSpecialDay() {
   const day = specialDay();
   if (!day || !fxMotionOk()) return;
-  const key = `pyr.specialDay.${day}.${new Date().getFullYear()}`;
+  // The year in Eastern time, like the day: the local year is still last
+  // year for a player west of New York in the first hours of Jan 1 ET, which
+  // made a second key, and a second show, later the same day.
+  const key = `pyr.specialDay.${day}.${new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric' }).format(new Date())}`;
   try {
     if (JSON.parse(localStorage.getItem('nge_prefs_v1') || '{}').achievementCelebration === false) return;
     if (localStorage.getItem(key)) return;
