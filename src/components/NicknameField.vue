@@ -29,9 +29,13 @@ function current() { return nicknameOf(props.segKey) || [...(props.ids || [])].m
 // (synapse123 report 616, Nseraf 617: "Cannot access before initialization").
 let timer: ReturnType<typeof setTimeout> | undefined;
 let pendingKey = '';
+// The cell the pending name was typed for. By the time the watch below runs
+// flush() for a new cell, the props already hold the NEW cell's IDs and anchor.
+let pendingFor: { ids?: (string | null | undefined)[]; anchor?: string | null; dataset?: string } = {};
 watch(() => props.segKey, () => { flush(); text.value = current(); state.value = ''; }, { immediate: true });
 function onInput() {
   pendingKey = props.segKey;
+  pendingFor = { ids: props.ids, anchor: props.anchor, dataset: props.dataset };
   state.value = 'saving';
   clearTimeout(timer);
   timer = setTimeout(flush, 800);
@@ -41,7 +45,7 @@ function flush() {
   if (!pendingKey) return;
   const key = pendingKey; pendingKey = '';
   const value = text.value;
-  void setNickname(key, value, { ids: props.ids, anchor: props.anchor, dataset: props.dataset })
+  void setNickname(key, value, key === props.segKey ? { ids: props.ids, anchor: props.anchor, dataset: props.dataset } : pendingFor)
     .then(ok => { if (key === props.segKey) state.value = ok ? 'saved' : 'local'; });
 }
 onUnmounted(flush);
