@@ -18,7 +18,10 @@ export async function secureUpload(blob: Blob, kind: 'help' | 'help-video' | 'no
     // A recorder's type carries its codec ("video/webm;codecs=vp9"): send the plain type.
     body: JSON.stringify({ token, kind, contentType: blob.type.split(';')[0], data, ...(name ? { name } : {}) }),
   });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'Image upload failed.');
+  // A server that is down answers with an error page, not JSON: without the
+  // catch the player was shown the parser's "Unexpected token <" instead.
+  let result: any = null;
+  try { result = await response.json(); } catch { /* not JSON */ }
+  if (!response.ok || !result) throw new Error(result?.error || 'Image upload failed.');
   return result.url;
 }
