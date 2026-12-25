@@ -58,7 +58,8 @@ export const ACTION_REGISTRY: Record<string, Validator> = {
   // (see spotlight.ts); arbitrary selectors are rejected.
   spotlight: (args) => {
     const target = String(args?.target ?? "");
-    if (!(target in SPOTLIGHT_TARGETS)) return null;
+    // Its own keys only: "constructor" and the like are "in" every object.
+    if (!Object.prototype.hasOwnProperty.call(SPOTLIGHT_TARGETS, target)) return null;
     const note = typeof args?.note === "string" ? args.note.slice(0, 200) : "";
     return { target, note };
   },
@@ -82,7 +83,9 @@ export function runAction(action: AssistantAction): boolean {
   if (!action || typeof action.name !== "string") return false;
   if (action.name === "explainOnly") return false; // text-only, nothing to do
 
-  const validate = ACTION_REGISTRY[action.name];
+  // The registry's own entries only: a name such as "constructor" or
+  // "__proto__" found a built-in on the object and passed as allow-listed.
+  const validate = Object.prototype.hasOwnProperty.call(ACTION_REGISTRY, action.name) ? ACTION_REGISTRY[action.name] : undefined;
   if (!validate) {
     console.warn("[assistant] dropped non-allow-listed action:", action.name);
     return false;
