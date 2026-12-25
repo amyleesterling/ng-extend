@@ -62,7 +62,9 @@ export async function syncCellToSheet(action: 'claim' | 'complete' | 'coordinate
     method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'error',
     body: JSON.stringify({ action, segmentId, coordinates, dataset, token, ...(link ? { link } : {}), ...(notes ? { notes } : {}), ...(status ? { status } : {}), ...(cellType ? { cellType } : {}) }),
   });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'Sheet syncing failed. Your cell is saved.');
+  // An error page that is not JSON (the function down) reads as {}, as in
+  // annotation_quests.ts: the player sees the line below, not the parser's.
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result?.error || 'Sheet syncing failed. Your cell is saved.');
   return result;
 }
