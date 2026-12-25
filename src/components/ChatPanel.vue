@@ -761,6 +761,8 @@ const pinBusy = ref(false);
 const pinOpen = ref(false);
 function onPinKey(e: KeyboardEvent) { if (e.key === 'Escape' && pinOpen.value) { e.stopPropagation(); pinOpen.value = false; } }
 watch(pinOpen, o => { if (o) window.addEventListener('keydown', onPinKey, true); else window.removeEventListener('keydown', onPinKey, true); });
+// Chat closed with the box still open: the watch above no longer runs, so take the key listener off here.
+onUnmounted(() => window.removeEventListener('keydown', onPinKey, true));
 watch(shownPin, p => { if (!p) pinOpen.value = false; });
 /** Who pinned it, as a name: "amy" reads "Amy". */
 const pinFrom = computed(() => { const b = String(shownPin.value?.by || '').trim(); return b ? b[0].toUpperCase() + b.slice(1) : 'the team'; });
