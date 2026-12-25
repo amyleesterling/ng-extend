@@ -4224,6 +4224,9 @@ export const useProofreadingBackendStore = defineStore('proofreadingBackend', ()
       const want = p.next - from + TASK_PAGE;
       const { data, error: e } = await orderedQuery(tabQuery(dataset, tab)).range(from, from + want - 1);
       if (e) throw e;
+      // Another dataset's list loaded while this page was on its way: its
+      // rows and its place in the tab belong to the list that is gone.
+      if (dataset !== tasksSyncedDataset) return 0;
       const rows = (data ?? []) as ProofreadingTask[];
       const before = tasks.value.length;
       mergeTasks(rows);
@@ -4255,6 +4258,8 @@ export const useProofreadingBackendStore = defineStore('proofreadingBackend', ()
     }
     if (!reads.length) return;
     const got = await Promise.all(reads);
+    // As in loadMoreTasks: not into another dataset's list.
+    if (dataset !== tasksSyncedDataset) return;
     const rows: ProofreadingTask[] = [];
     for (const g of got) {
       if (g.error) { console.warn('[backend] findTasks error:', g.error.message); continue; }
@@ -4272,6 +4277,7 @@ export const useProofreadingBackendStore = defineStore('proofreadingBackend', ()
     q = task.source_sheet_url ? q.eq('source_sheet_url', task.source_sheet_url) : q.is('source_sheet_url', null);
     const { data, error: e } = await q.limit(n + 1);
     if (e) { console.warn('[backend] loadAvailableAfter error:', e.message); return; }
+    if (task.dataset !== tasksSyncedDataset) return;   // as in loadMoreTasks
     mergeTasks((data ?? []) as ProofreadingTask[]);
   }
 
