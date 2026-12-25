@@ -1218,7 +1218,6 @@ const setItem = (c: Card, i: number, patch: Partial<Item>) => save(c, { checklis
   return next;
 }) });
 const fieldValue = (e: Event) => (e.target as HTMLInputElement | HTMLSelectElement).value || undefined;
-const todayIso = () => new Date().toISOString().slice(0, 10);
 const iFollow = (c: Card) => !!myId.value && (followers.value[c.id] || []).includes(myId.value);
 async function toggleFollow(c: Card) {
   const on = !iFollow(c);
@@ -3283,7 +3282,7 @@ onUnmounted(() => { const l = document.querySelector<HTMLLinkElement>('link[rel=
               <option value="">{{ itemOwner(it) && !it.owner_id ? '@ in the text' : 'Nobody' }}</option>
               <option v-for="p in people" :key="p.id" :value="p.id">{{ p.name }}</option>
             </select>
-            <input type="date" @click="openCalendar($event)" class="nge-todo-item-due" :class="{ 'nge-todo-item-due--late': !it.done && it.due && it.due < todayIso() }"
+            <input type="date" @click="openCalendar($event)" class="nge-todo-item-due" :class="{ 'nge-todo-item-due--late': !it.done && it.due && it.due < todayKey() }"
                    :value="it.due || ''" aria-label="Due day" title="Due day" @change="setItem(openCard, i, { due: fieldValue($event) })" />
             <button class="nge-todo-mini" title="Comment on this item" @click="commentOn(it.text)">💬 Comment</button>
             <button class="nge-todo-mini" title="Remove this item" aria-label="Remove" @click="removeItem(openCard, i)">×</button>
