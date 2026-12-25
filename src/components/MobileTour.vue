@@ -138,6 +138,9 @@ function finish() {
   font-family: 'Orbitron', sans-serif; font-size: 9.5px; font-weight: 600;
   letter-spacing: 1.2px; color: rgba(143, 166, 204, 0.8);
 }
+/* The word stays small; the area a thumb can hit is 44px (it was about 24px). */
+.nge-mt-skip { position: relative; }
+.nge-mt-skip::after { content: ''; position: absolute; inset: -10px -12px; }
 .nge-mt-title {
   margin: 4px 0 5px; font-family: 'Orbitron', sans-serif;
   font-size: 14px; font-weight: 700; color: #f0f6ff;
@@ -152,7 +155,7 @@ function finish() {
 .nge-mt-dot--on { background: rgb(53, 181, 255); transform: scale(1.35); }
 .nge-mt-actions { display: flex; align-items: center; gap: 8px; }
 .nge-mt-back, .nge-mt-next {
-  min-height: 40px; padding: 0 16px; border-radius: 9px; cursor: pointer;
+  min-height: 44px; padding: 0 16px; border-radius: 9px; cursor: pointer;
   font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 1px;
 }
 .nge-mt-back { background: none; border: 1px solid rgba(53, 181, 255, 0.3); color: #cfe2ff; }
