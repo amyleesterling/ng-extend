@@ -108,6 +108,9 @@ function onInput() {
   error.value = '';
   ok.value = '';
   if (timer) clearTimeout(timer);
+  // The cancelled check never reaches its finally: without this, typing on to
+  // an invalid or empty name left "Checking…" up in place of the reason.
+  checking.value = false;
   const v = value.value.trim();
   if (!v) return;
   const invalid = backend.validateUsername(v);
