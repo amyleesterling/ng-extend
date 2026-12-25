@@ -2984,7 +2984,7 @@ onBeforeUnmount(() => { if (solvedTimer) clearTimeout(solvedTimer); });
 
 function openResponseUrl(url: string) {
   if (url.startsWith('http')) {
-    window.open(url, '_blank');
+    window.open(url, '_blank', 'noopener');
   }
 }
 
