@@ -98,6 +98,8 @@ watch(activeSegId, async (id) => {
     getCellStatus(caveUrl.value, id),
     getChangeLog(id),
   ]);
+  // Another segment was picked while these loaded: its own run fills the panel.
+  if (activeSegId.value !== id) return;
 
   // Handle CAVE status
   if (statusResult.status === 'fulfilled') {
