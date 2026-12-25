@@ -324,15 +324,21 @@ async function targetSettled(el: Element) {
     }
 }
 let followTimer = 0;
+// The click listener below and whether this step has closed. followTarget
+// runs after an await, where onUnmounted() has no component to register on,
+// so the listener (and a timer started after the step closed) stayed forever.
+let followStop: ((e: Event) => void) | null = null;
+let followGone = false;
 function followTarget(element: Element | null, step: Step) {
     window.clearInterval(followTimer);
-    if (!element || !isNextToElementPostition(step.position)) return;
+    if (followStop) { document.removeEventListener('pointerdown', followStop, true); followStop = null; }
+    if (followGone || !element || !isNextToElementPostition(step.position)) return;
     const pos = step.position;
     // Once the player clicks the target, the box stays put: the click itself
     // can move it (the + slides along when a layer is added).
     const stop = (e: Event) => { if ((e.target as Element | null)?.closest?.(pos.element)) window.clearInterval(followTimer); };
+    followStop = stop;
     document.addEventListener('pointerdown', stop, { capture: true, once: false });
-    onUnmounted(() => document.removeEventListener('pointerdown', stop, true));
     followTimer = window.setInterval(() => {
         if (dragging.value || !computedStep.value.left) return;
         const el = element.isConnected ? element : document.querySelector(pos.element);
@@ -351,7 +357,11 @@ function followTarget(element: Element | null, step: Step) {
         }
     }, 250);
 }
-onUnmounted(() => window.clearInterval(followTimer));
+onUnmounted(() => {
+    followGone = true;
+    window.clearInterval(followTimer);
+    if (followStop) { document.removeEventListener('pointerdown', followStop, true); followStop = null; }
+});
 
 /** Keep the chip on screen. Additive, so it can run again after the chip
  *  grows (a practice status box or countdown appended under the text used
