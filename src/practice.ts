@@ -496,11 +496,15 @@ function startActivityWatch() {
 // notification. Someone who leaves the step drops out of the queue.
 
 let waitTimer: ReturnType<typeof setInterval> | null = null;
+/** Goes up each time the line is left, so a join still on its first look
+ *  does not start watching afterwards. */
+let waitGen = 0;
 
 export async function joinWaitlist(kind: PracticeKind, onReady: (ex: PracticeExample) => void, onPosition: (n: number) => void) {
   const uid = userId();
   if (!uid) return;
   leaveWaitlist();
+  const gen = waitGen;
   const { error } = await supabase.from('tutorial_practice_waitlist')
     .upsert({ user_id: uid, kind, created_at: new Date().toISOString() }, { onConflict: 'user_id,kind' });
   if (error) { console.warn('[practice] waitlist join failed:', error.message); return; }
@@ -525,7 +529,10 @@ export async function joinWaitlist(kind: PracticeKind, onReady: (ex: PracticeExa
     }
   };
   await check();
-  waitTimer = setInterval(check, 20 * 1000);
+  // Not when that first look already got the cell, or the step was left
+  // meanwhile: the timer started anyway, was never stopped, and every 20 s
+  // put the "in line" words back over the cell being worked on.
+  if (gen === waitGen) waitTimer = setInterval(check, 20 * 1000);
 }
 
 /** How many cells of a kind exist, and how many could be claimed right now
@@ -573,6 +580,8 @@ export async function tutorialNeeds(kind: PracticeKind): Promise<{ needed: numbe
 }
 
 let tutorialWaitTimer: ReturnType<typeof setInterval> | null = null;
+/** Goes up each time the wait is stopped (see waitGen). */
+let tutorialWaitGen = 0;
 
 /**
  * Get in line for a whole tutorial (Amy): join the queue, watch every 20 s,
@@ -582,6 +591,7 @@ export async function waitForTutorial(kind: PracticeKind, onReady: () => void, o
   const uid = userId();
   if (!uid) return;
   stopWaitingForTutorial();
+  const gen = tutorialWaitGen;
   const { error } = await supabase.from('tutorial_practice_waitlist')
     .upsert({ user_id: uid, kind, created_at: new Date().toISOString() }, { onConflict: 'user_id,kind' });
   if (error) console.warn('[practice] waitlist join failed:', error.message);
@@ -603,15 +613,20 @@ export async function waitForTutorial(kind: PracticeKind, onReady: () => void, o
     onReady();
   };
   await check();
-  if (!tutorialWaitTimer) tutorialWaitTimer = setInterval(check, 20 * 1000);
+  // Not when that first look already said "your turn", or the wait was
+  // stopped meanwhile: the timer started anyway and, 20 s later, sent the
+  // notification and called onReady a second time.
+  if (gen === tutorialWaitGen && !tutorialWaitTimer) tutorialWaitTimer = setInterval(check, 20 * 1000);
 }
 
 export function stopWaitingForTutorial() {
+  tutorialWaitGen++;
   if (tutorialWaitTimer) { clearInterval(tutorialWaitTimer); tutorialWaitTimer = null; }
   leaveWaitlist();
 }
 
 export function leaveWaitlist() {
+  waitGen++;
   if (waitTimer) { clearInterval(waitTimer); waitTimer = null; }
   const uid = userId();
   if (!uid) return;
