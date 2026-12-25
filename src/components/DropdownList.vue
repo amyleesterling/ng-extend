@@ -111,7 +111,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside, tru
 
 <template>
   <div ref="root" class="dropdownList" :id="id" :class="{ open: isActive }">
-    <button @click="toggleVisible">
+    <button :aria-expanded="isActive" @click="toggleVisible">
       <slot name="buttonTitle"></slot>
     </button>
     <ul v-visible="isActive" class="dropdownMenu">
