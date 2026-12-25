@@ -388,6 +388,7 @@ function handleCountryGlobalClick(e: MouseEvent) {
   if (el && !el.contains(e.target as Node)) showCountryList.value = false;
 }
 onMounted(() => document.addEventListener('click', handleCountryGlobalClick, true));
+onUnmounted(() => document.removeEventListener('click', handleCountryGlobalClick, true));
 
 // The Neuroglancer box's (i): a click opens a short note on what neuroglancer
 // is (Ames 2026-10-25: "make a popup with info bc it's long for a tooltip").
