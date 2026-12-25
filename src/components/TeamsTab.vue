@@ -60,6 +60,7 @@ watch(query, q => {
   if (q.trim().length < 2) { found.value = []; return; }
   searchTimer = setTimeout(async () => {
     const list = await backend.searchUsers(q).catch(() => []);
+    if (query.value !== q) return;   // typed on, cleared or invited since: this answer is stale
     const t = teamsState.teams.find(x => x.id === invitingFor.value);
     found.value = list.filter((u: any) => u.id !== myId.value && !t?.members.some(m => m.id === u.id)).slice(0, 6);
   }, 250);

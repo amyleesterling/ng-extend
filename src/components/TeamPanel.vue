@@ -30,6 +30,7 @@ watch(query, q => {
   if (q.trim().length < 2) { found.value = []; return; }
   searchTimer = setTimeout(async () => {
     const list = await backend.searchUsers(q).catch(() => []);
+    if (query.value !== q) return;   // typed on, cleared or invited since: this answer is stale
     found.value = list.filter(u => u.id !== myId.value && !team.members.some(m => m.id === u.id)).slice(0, 6);
   }, 250);
 });
