@@ -486,7 +486,7 @@ onUnmounted(() => {
       <template v-if="!selectedUser">
 
         <div class="nge-lb-topbar">
-          <button class="nge-lb-exit nge-lb-exit--abs" @click="close">×</button>
+          <button class="nge-lb-exit nge-lb-exit--abs" aria-label="Close" @click="close">×</button>
         </div>
 
         <div class="nge-lb-hero">
@@ -612,7 +612,7 @@ onUnmounted(() => {
 
         <div class="nge-lb-topbar">
           <button class="nge-lb-back" @click="selectedUser = null">← Back</button>
-          <button class="nge-lb-exit" @click="close">×</button>
+          <button class="nge-lb-exit" aria-label="Close" @click="close">×</button>
         </div>
 
         <div class="nge-lb-content nge-lb-detail">
@@ -721,7 +721,7 @@ onUnmounted(() => {
                   Unlocked at {{ selectedBadgeDef()?.threshold.toLocaleString() }} {{ unitForTrack(selectedBadgeDef()?.track || 'building') }}
                 </div>
               </div>
-              <button class="nge-lb-detail-badge-card-close" @click.stop="selectedBadgeId = null">×</button>
+              <button class="nge-lb-detail-badge-card-close" aria-label="Close" @click.stop="selectedBadgeId = null">×</button>
             </div>
           </Transition>
 

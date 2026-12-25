@@ -3175,7 +3175,7 @@ function practiceWhen(iso: string | null) {
 
     <div v-if="deleteDone" class="nge-admin-toast">
       ✓ {{ deleteDone }}
-      <button class="nge-admin-confirm-x" @click="deleteDone = ''">×</button>
+      <button class="nge-admin-confirm-x" aria-label="Close" @click="deleteDone = ''">×</button>
     </div>
     <!-- Sub-tabs -->
     <div v-if="!standalone" class="nge-admin-subtabs">
@@ -3407,7 +3407,7 @@ function practiceWhen(iso: string | null) {
              scheduled time, rather than a transient "Sent!" on the button. -->
         <div v-if="notifConfirm" class="nge-admin-confirm">
           ✓ {{ notifConfirm }}
-          <button class="nge-admin-confirm-x" @click="notifConfirm = ''">×</button>
+          <button class="nge-admin-confirm-x" aria-label="Close" @click="notifConfirm = ''">×</button>
         </div>
       </div>
 
@@ -3529,7 +3529,7 @@ function practiceWhen(iso: string | null) {
           <div class="nge-admin-member-list">
             <div v-for="m in groupMembers" :key="m.user_id" class="nge-admin-member-row">
               <span>{{ m.display_name || m.email || m.user_id }}</span>
-              <button class="nge-admin-delete-btn" @click="removeMember(m.user_id)">×</button>
+              <button class="nge-admin-delete-btn" aria-label="Remove" @click="removeMember(m.user_id)">×</button>
             </div>
             <div v-if="groupMembers.length === 0" class="nge-admin-hint">No members yet.</div>
           </div>

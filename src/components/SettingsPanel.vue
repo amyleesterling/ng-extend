@@ -646,7 +646,7 @@ onUnmounted(() => { navObserver?.disconnect(); navObserver = null; });
       <!-- Top bar -->
       <div v-if="!props.embedded" class="nge-settings-topbar">
         <span class="nge-settings-title">⚙️ Settings</span>
-        <button class="nge-settings-exit" @click="emit('hide')">×</button>
+        <button class="nge-settings-exit" aria-label="Close" @click="emit('hide')">×</button>
       </div>
 
       <!-- A sidebar of sections beside one scrolling column (player report #594).

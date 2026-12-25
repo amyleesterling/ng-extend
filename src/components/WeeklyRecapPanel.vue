@@ -356,7 +356,7 @@ function jumpToCell(segId: string) {
 
       <!-- Non-scrolling topbar (modal only) -->
       <div v-if="!props.embedded" class="nge-recap-topbar">
-        <button class="nge-recap-exit" @click="emit('hide')">×</button>
+        <button class="nge-recap-exit" aria-label="Close" @click="emit('hide')">×</button>
       </div>
 
       <!-- Scrollable content -->

@@ -841,7 +841,7 @@ const panelStyle = computed(() => ({
         <div class="nge-bp-topbar" @mousedown="startDrag" :class="{ 'nge-bp-dragging': isDragging }">
           <div class="nge-bp-title">📦 Batch Processor</div>
           <button class="nge-bp-preview" @click.stop="previewBatchCelebration" title="Preview batch celebration">🎉</button>
-          <button class="nge-bp-close" @click="emit('hide')">×</button>
+          <button class="nge-bp-close" aria-label="Close" @click="emit('hide')">×</button>
         </div>
 
         <!-- Flash message -->
@@ -916,7 +916,7 @@ const panelStyle = computed(() => ({
                     <svg viewBox="0 0 16 16" width="10" height="10" fill="none" aria-hidden="true"><path d="M8 1.6a4.3 4.3 0 0 1 4.3 4.3c0 3-4.3 7.5-4.3 7.5S3.7 8.9 3.7 5.9A4.3 4.3 0 0 1 8 1.6z" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="5.9" r="1.5" fill="currentColor"/></svg>
                   </button>
                   {{ truncId(segId) }}
-                  <button class="nge-bp-chip-x" @click="removeSegment(group, segId)">×</button>
+                  <button class="nge-bp-chip-x" aria-label="Remove" @click="removeSegment(group, segId)">×</button>
                 </span>
               </div>
               <div v-else class="nge-bp-empty-segs">No segments — add some below</div>

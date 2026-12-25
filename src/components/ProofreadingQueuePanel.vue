@@ -540,7 +540,7 @@ function shareOnX() {
             <span class="nge-quest-icon">🧠</span> Brain Quest
           </div>
           <div class="nge-quest-topbar-actions">
-            <button class="nge-quest-close" @click="emit('hide')">×</button>
+            <button class="nge-quest-close" aria-label="Close" @click="emit('hide')">×</button>
           </div>
         </div>
 

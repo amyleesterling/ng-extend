@@ -121,7 +121,7 @@ function confirmSelection() {
 
 <template>
   <modal-overlay v-if="volumes.length" class="volumeSelector" @hide="emit('hide')">
-    <button class="exit" @click="emit('hide')">×</button>
+    <button class="exit" aria-label="Close" @click="emit('hide')">×</button>
     <div class="content selectedVolume" v-if="selectedVolume">
       <div class="header">
         <button class="back" @click="selectedVolumeName = undefined"><span

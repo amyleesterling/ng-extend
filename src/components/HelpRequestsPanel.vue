@@ -121,7 +121,7 @@ function relativeTime(iso: string): string {
 
       <div class="nge-help-topbar">
         <div class="nge-help-title">🔍 Second Opinion Requests</div>
-        <button class="nge-help-exit" @click="emit('hide')">×</button>
+        <button class="nge-help-exit" aria-label="Close" @click="emit('hide')">×</button>
       </div>
 
       <div class="nge-help-content">

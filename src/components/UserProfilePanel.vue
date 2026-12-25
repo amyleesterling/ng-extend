@@ -3466,7 +3466,7 @@ No cells completed yet. <template v-if="!viewingOtherUser">Your recently complet
         <div class="nge-special-modal">
           <div class="nge-special-modal-head">
             <span class="nge-special-modal-title">★ All Special Awards</span>
-            <button class="nge-special-modal-close" @click="showAllSpecialModal = false">×</button>
+            <button class="nge-special-modal-close" aria-label="Close" @click="showAllSpecialModal = false">×</button>
           </div>
           <div class="nge-special-modal-grid">
             <div

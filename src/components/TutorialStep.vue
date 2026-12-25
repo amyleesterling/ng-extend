@@ -736,7 +736,7 @@ async function onHtmlClick(e: MouseEvent) {
                     <span class="nge-chip-grip" aria-hidden="true">⠿</span>
                     <span class="nge-chip-readout"><template v-if="partLabel"><b v-if="partOf" class="nge-chip-partof">{{ partOf }}</b>{{ partLabel }} · </template>{{ String(stepIndex + 1).padStart(2, '0') }} / {{ String(totalSteps).padStart(2, '0') }}</span>
                 </div>
-                <button class="exit" @click="inExitConfirm = true">×</button>
+                <button class="exit" aria-label="Close" @click="inExitConfirm = true">×</button>
                 <button v-if="backend.showAdminUi && boxIndex != null" type="button" class="nge-tut-pencil" title="Edit the words of this box (admins)" aria-label="Edit this box" @click="editing = true"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M11.3 2.3a1.4 1.4 0 0 1 2 2L5.6 12 2.5 13.5 4 10.4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
                 <div class="title" v-if="shownTitle">
                   <span v-if="computedStep.titleIcon" class="title-icon" v-html="computedStep.titleIcon"></span>

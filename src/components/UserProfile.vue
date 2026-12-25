@@ -14,7 +14,7 @@ const emit = defineEmits({
 
 <template>
     <modal-overlay class="userProfile" @hide="emit('hide')">
-        <button class="exit" @click="emit('hide')">×</button>
+        <button class="exit" aria-label="Close" @click="emit('hide')">×</button>
         <div class="content nge-user-profile-content">
             <div class="header" v-if="sessions.length > 0">
                 <div class="title">{{ sessions[0].name }}</div>
