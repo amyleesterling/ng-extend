@@ -53,6 +53,7 @@ import Overlay from "components/Overlay.vue";
   0%   { transform: translate(0, 0); }
   100% { transform: translate(-50px, -35px); }
 }
+@media (prefers-reduced-motion: reduce) { .nge-holo-modal-particles { animation: none; } }
 
 /* ── Holographic border + glow on overlay panel ── */
 .nge-overlay-blocker .nge-overlay {
